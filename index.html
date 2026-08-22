@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Photo Enhancer - Bulk Quality Booster</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
+    background: linear-gradient(160deg, #0f0c29, #302b63, #24243e);
+    min-height: 100vh;
+    color: #fff;
+    padding: 16px;
+  }
+  .container { max-width: 480px; margin: 0 auto; }
+  header { text-align: center; padding: 24px 0 20px; }
+  header h1 { font-size: 22px; font-weight: 700; letter-spacing: -0.5px; }
+  header p { font-size: 13px; color: #b8b3d9; margin-top: 6px; }
+
+  .upload-zone {
+    border: 2px dashed #6c63ff;
+    border-radius: 16px;
+    padding: 32px 16px;
+    text-align: center;
+    background: rgba(108, 99, 255, 0.08);
+    transition: 0.2s;
+    cursor: pointer;
+  }
+  .upload-zone:active { background: rgba(108, 99, 255, 0.18); }
+  .upload-zone .icon { font-size: 36px; margin-bottom: 8px; }
+  .upload-zone p { font-size: 14px; color: #d8d5f0; }
+  .upload-zone span { font-size: 12px; color: #8a84b8; }
+  input[type=file] { display: none; }
+
+  .controls {
+    margin-top: 18px;
+    background: rgba(255,255,255,0.06);
+    border-radius: 14px;
+    padding: 16px;
+  }
+  .control-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+  .control-row:last-child { margin-bottom: 0; }
+  .control-row label { font-size: 13px; color: #d8d5f0; }
+  select, input[type=range] { accent-color: #6c63ff; }
+  select {
+    background: #1e1a3e; color: #fff; border: 1px solid #4a4472;
+    border-radius: 8px; padding: 6px 10px; font-size: 13px;
+  }
+
+  .btn {
+    width: 100%;
+    padding: 14px;
+    border: none;
+    border-radius: 12px;
+    font-size: 15px;
+    font-weight: 600;
+    margin-top: 14px;
+    cursor: pointer;
+    transition: 0.15s;
+  }
+  .btn-primary {
+    background: linear-gradient(135deg, #6c63ff, #a855f7);
+    color: #fff;
+  }
+  .btn-primary:active { transform: scale(0.98); }
+  .btn-primary:disabled { opacity: 0.4; }
+  .btn-secondary {
+    background: rgba(255,255,255,0.1);
+    color: #fff;
+    border: 1px solid rgba(255,255,255,0.15);
+  }
+
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin-top: 16px;
+  }
+  .thumb {
+    position: relative;
+    aspect-ratio: 1;
+    border-radius: 10px;
+    overflow: hidden;
+    background: #1e1a3e;
+  }
+  .thumb img { width: 100%; height: 100%; object-fit: cover; }
+  .thumb .badge {
+    position: absolute; bottom: 4px; right: 4px;
+    background: rgba(0,0,0,0.6); font-size: 9px;
+    padding: 2px 6px; border-radius: 6px;
+  }
+  .thumb.done .badge { background: #22c55e; }
+  .thumb .spinner {
+    position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+    background: rgba(0,0,0,0.4); font-size: 18px;
+  }
+
+  .progress-wrap { margin-top: 14px; display: none; }
+  .progress-bar-bg { background: rgba(255,255,255,0.1); border-radius: 8px; height: 8px; overflow: hidden; }
+  .progress-bar { background: linear-gradient(90deg, #6c63ff, #a855f7); height: 100%; width: 0%; transition: width 0.2s; }
+  .progress-text { font-size: 12px; color: #b8b3d9; margin-top: 6px; text-align: center; }
+
+  footer { text-align: center; margin-top: 24px; font-size: 11px; color: #6a6590; padding-bottom: 20px; }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <h1>📸 Photo Enhancer</h1>
+    <p>Bulk sharpen aur quality boost — sab kuch tumhare phone mein hi hota hai, koi upload nahi</p>
+  </header>
+
+  <label class="upload-zone" id="uploadZone">
+    <div class="icon">📁</div>
+    <p>Tap karke screenshots select karo</p>
+    <span>Ek saath multiple images choose kar sakte ho</span>
+    <input type="file" id="fileInput" accept="image/*" multiple>
+  </label>
+
+  <div class="controls">
+    <div class="control-row">
+      <label>Sharpness</label>
+      <select id="sharpness">
+        <option value="0.3">Halka</option>
+        <option value="0.6" selected>Medium</option>
+        <option value="1">Strong</option>
+      </select>
+    </div>
+    <div class="control-row">
+      <label>Resize (upscale)</label>
+      <select id="scale">
+        <option value="1">Original size</option>
+        <option value="1.5" selected>1.5x bada</option>
+        <option value="2">2x bada</option>
+      </select>
+    </div>
+    <div class="control-row">
+      <label>Output quality</label>
+      <select id="quality">
+        <option value="0.85">Normal</option>
+        <option value="0.95" selected>High</option>
+        <option value="1">Maximum</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="grid" id="grid"></div>
+
+  <div class="progress-wrap" id="progressWrap">
+    <div class="progress-bar-bg"><div class="progress-bar" id="progressBar"></div></div>
+    <div class="progress-text" id="progressText">Processing...</div>
+  </div>
+
+  <button class="btn btn-primary" id="enhanceBtn" disabled>✨ Enhance All Photos</button>
+  <button class="btn btn-secondary" id="downloadBtn" style="display:none;">⬇️ Download All (ZIP)</button>
+
+  <footer>100% on-device processing • koi data internet pe nahi jaata</footer>
+</div>
+
+<script>
+let files = [];
+let enhancedBlobs = [];
+
+const fileInput = document.getElementById('fileInput');
+const uploadZone = document.getElementById('uploadZone');
+const grid = document.getElementById('grid');
+const enhanceBtn = document.getElementById('enhanceBtn');
+const downloadBtn = document.getElementById('downloadBtn');
+const progressWrap = document.getElementById('progressWrap');
+const progressBar = document.getElementById('progressBar');
+const progressText = document.getElementById('progressText');
+
+fileInput.addEventListener('change', (e) => {
+  files = Array.from(e.target.files);
+  enhancedBlobs = [];
+  renderThumbs();
+  enhanceBtn.disabled = files.length === 0;
+  downloadBtn.style.display = 'none';
+});
+
+function renderThumbs() {
+  grid.innerHTML = '';
+  files.forEach((file, i) => {
+    const div = document.createElement('div');
+    div.className = 'thumb';
+    div.id = 'thumb-' + i;
+    const img = document.createElement('img');
+    img.src = URL.createObjectURL(file);
+    div.appendChild(img);
+    grid.appendChild(div);
+  });
+}
+
+// Sharpening via convolution kernel on canvas pixel data
+function sharpenImageData(imageData, amount) {
+  const w = imageData.width, h = imageData.height;
+  const src = imageData.data;
+  const out = new Uint8ClampedArray(src.length);
+  const kernel = [
+    0, -amount, 0,
+    -amount, 1 + 4 * amount, -amount,
+    0, -amount, 0
+  ];
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      for (let c = 0; c < 3; c++) {
+        let sum = 0;
+        let k = 0;
+        for (let ky = -1; ky <= 1; ky++) {
+          for (let kx = -1; kx <= 1; kx++) {
+            const px = Math.min(w - 1, Math.max(0, x + kx));
+            const py = Math.min(h - 1, Math.max(0, y + ky));
+            sum += src[(py * w + px) * 4 + c] * kernel[k];
+            k++;
+          }
+        }
+        out[(y * w + x) * 4 + c] = sum;
+      }
+      out[(y * w + x) * 4 + 3] = src[(y * w + x) * 4 + 3];
+    }
+  }
+  return new ImageData(out, w, h);
+}
+
+async function enhanceImage(file, sharpAmount, scale, quality) {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => {
+      const newW = Math.round(img.width * scale);
+      const newH = Math.round(img.height * scale);
+
+      // Step 1: upscale using canvas smoothing (bicubic-like)
+      const canvas = document.createElement('canvas');
+      canvas.width = newW;
+      canvas.height = newH;
+      const ctx = canvas.getContext('2d');
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(img, 0, 0, newW, newH);
+
+      // Step 2: sharpen
+      let imageData = ctx.getImageData(0, 0, newW, newH);
+      imageData = sharpenImageData(imageData, sharpAmount);
+      ctx.putImageData(imageData, 0, 0);
+
+      canvas.toBlob((blob) => resolve(blob), 'image/jpeg', quality);
+    };
+    img.src = URL.createObjectURL(file);
+  });
+}
+
+enhanceBtn.addEventListener('click', async () => {
+  enhanceBtn.disabled = true;
+  progressWrap.style.display = 'block';
+  const sharpAmount = parseFloat(document.getElementById('sharpness').value);
+  const scale = parseFloat(document.getElementById('scale').value);
+  const quality = parseFloat(document.getElementById('quality').value);
+
+  enhancedBlobs = [];
+  for (let i = 0; i < files.length; i++) {
+    const thumb = document.getElementById('thumb-' + i);
+    const spinner = document.createElement('div');
+    spinner.className = 'spinner';
+    spinner.textContent = '⏳';
+    thumb.appendChild(spinner);
+
+    const blob = await enhanceImage(files[i], sharpAmount, scale, quality);
+    enhancedBlobs.push({ name: files[i].name.replace(/\.[^.]+$/, '') + '_enhanced.jpg', blob });
+
+    thumb.removeChild(spinner);
+    thumb.classList.add('done');
+    const badge = document.createElement('div');
+    badge.className = 'badge';
+    badge.textContent = '✓';
+    thumb.appendChild(badge);
+    const img = thumb.querySelector('img');
+    img.src = URL.createObjectURL(blob);
+
+    const pct = Math.round(((i + 1) / files.length) * 100);
+    progressBar.style.width = pct + '%';
+    progressText.textContent = `${i + 1} / ${files.length} done`;
+  }
+
+  progressText.textContent = 'Sab ho gaya! ✨';
+  enhanceBtn.disabled = false;
+  downloadBtn.style.display = 'block';
+});
+
+downloadBtn.addEventListener('click', async () => {
+  if (enhancedBlobs.length === 1) {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(enhancedBlobs[0].blob);
+    a.download = enhancedBlobs[0].name;
+    a.click();
+    return;
+  }
+  const zip = new JSZip();
+  enhancedBlobs.forEach(item => zip.file(item.name, item.blob));
+  const content = await zip.generateAsync({ type: 'blob' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(content);
+  a.download = 'enhanced_photos.zip';
+  a.click();
+});
+
+uploadZone.addEventListener('click', (e) => {
+  // label already triggers input, this is just for visual feedback safety
+});
+</script>
+</body>
+</html>
